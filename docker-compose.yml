@@ -1,0 +1,134 @@
+services:
+  pathway-sentinel:
+    build:
+      context: .
+      dockerfile: Dockerfile.pipeline
+    container_name: compliance-sentinel
+    environment:
+      - PATHWAY_PERSISTENT_STORAGE=/app/data/pathway_storage
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GOOGLE_APPLICATION_CREDENTIALS=/app/credentials/google-credentials.json
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_DB=compliance_db
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    volumes:
+      - ./data:/app/data
+      - ./credentials:/app/credentials:ro
+      - ./src:/app/src
+      - ./rules:/app/rules
+      - gdrive-cache:/app/gdrive_cache
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    networks:
+      - sentinel-network
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: qdrant-vectordb
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant-storage:/qdrant/storage
+    networks:
+      - sentinel-network
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-compliance
+    environment:
+      - MYSQL_DATABASE=compliance_db
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - sentinel-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: redis-cache
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    command: redis-server --appendonly yes
+    networks:
+      - sentinel-network
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+
+  streamlit-dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamlit
+    container_name: compliance-dashboard
+    ports:
+      - "8502:8501"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - MYSQL_HOST=mysql
+      - MYSQL_PORT=3306
+      - MYSQL_DB=compliance_db
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    volumes:
+      - ./src:/app/src
+      - ./ui:/app/ui
+      - ./data:/app/data:ro
+      - ./rules:/app/rules:ro
+    depends_on:
+      - qdrant
+      - redis
+      - mysql
+    networks:
+      - sentinel-network
+
+  market-streamer:
+    build:
+      context: .
+      dockerfile: Dockerfile.streamer
+    container_name: market-data-streamer
+    depends_on:
+      - redis
+    networks:
+      - sentinel-network
+
+networks:
+  sentinel-network:
+    driver: bridge
+
+volumes:
+  qdrant-storage:
+  mysql-data:
+  redis-data:
+  gdrive-cache:

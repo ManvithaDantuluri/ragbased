@@ -1,0 +1,23 @@
+# UI
+streamlit==1.36.0
+plotly==5.22.0
+pandas==2.2.2
+
+# LangChain + Agents
+langchain==0.2.16
+langchain-core==0.2.40
+langchain-community==0.2.16
+langchain-openai==0.1.25
+langchain-anthropic==0.1.23
+langgraph==0.2.24
+
+# Vector DB
+qdrant-client==1.7.3
+
+# Databases
+redis==5.0.1
+mysql-connector-python==8.2.0
+
+# Utilities
+python-dotenv==1.0.1
+requests==2.31.0

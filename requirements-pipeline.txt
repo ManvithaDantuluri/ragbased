@@ -1,0 +1,32 @@
+﻿# Pathway Framework - controls unstructured internally
+pathway[xpack-llm-docs]==0.13.0
+
+# Vector Database
+qdrant-client==1.7.3
+
+# Document Processing (NO unstructured - pathway installs it)
+python-magic==0.4.27
+pypdf==3.17.4
+python-docx==1.1.0
+
+# OpenAI
+openai==1.12.0
+tiktoken==0.5.2
+
+# Google Drive Integration
+google-auth==2.27.0
+google-auth-oauthlib==1.2.0
+google-auth-httplib2==0.2.0
+google-api-python-client==2.116.0
+
+# Redis
+redis==5.0.1
+
+# MySQL
+pymysql==1.1.0
+mysql-connector-python==8.2.0
+
+# Utilities
+python-dotenv==1.0.1
+requests==2.31.0
+aiohttp==3.9.1
